@@ -44,4 +44,24 @@ void wl_apply_acrylic_glass(void *hwnd_ptr, WlThemeMode mode, WlBackdropKind b, 
     DWORD brd = (b == WL_BACKDROP_NONE) ? border : 0xFFFFFFFEu;
     DwmSetWindowAttribute(hwnd, 34, &brd, sizeof(brd));
 }
+void *wl_acquire_single_instance(const wchar_t *name) {
+    if (!name) return NULL;
+    HANDLE h = CreateMutexW(NULL, TRUE, name);
+    if (!h) return NULL;
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        CloseHandle(h);
+        return NULL;
+    }
+    return (void *)h;
+}
+void wl_enable_dark_titlebar(void *hwnd_ptr, int enable) {
+    if (!hwnd_ptr) return;
+    BOOL val = enable ? TRUE : FALSE;
+    DwmSetWindowAttribute((HWND)hwnd_ptr, 20, &val, sizeof(val));
+}
+void wl_apply_rounded_corners(void *hwnd_ptr, int corner_pref) {
+    if (!hwnd_ptr) return;
+    int pref = corner_pref;
+    DwmSetWindowAttribute((HWND)hwnd_ptr, 33, &pref, sizeof(pref));
+}
 #endif
