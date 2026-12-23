@@ -14,6 +14,7 @@
 static void test_theme_and_d2d(void) {
     assert(strcmp(wl_preset_str(WL_PRESET_LIQUID_GLASS), "liquid_glass") == 0);
     assert(wl_preset_parse("tokyo_night") == WL_PRESET_TOKYO_NIGHT);
+    assert(wl_backdrop_parse("MICA_ALT") == WL_BACKDROP_MICA_ALT);
     WlRgb c = wl_rgb_from_hex(0x0078D4u);
     assert(c.b == 0xD4u);
     assert(wl_rgb_luminance(c) > 0.0f);

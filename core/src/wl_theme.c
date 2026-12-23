@@ -1,3 +1,9 @@
+#ifdef _WIN32
+#include <string.h>
+#define strcasecmp _stricmp
+#else
+#include <strings.h>
+#endif
 #include "wl_theme.h"
 #include <ctype.h>
 #include <stdio.h>

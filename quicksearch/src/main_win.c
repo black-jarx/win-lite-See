@@ -3,6 +3,7 @@
 #define UNICODE
 #endif
 #include <windows.h>
+#include <string.h>
 #include "qs_core.h"
 #include "wl_theme.h"
 #include "wl_win_util.h"
@@ -15,7 +16,7 @@ static HWND g_edit = NULL;
 static LRESULT CALLBACK qs_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
         case WM_CREATE: {
-            wl_enable_dark_titlebar(hwnd, TRUE);
+            wl_enable_dark_titlebar(hwnd, 1);
             wl_apply_rounded_corners(hwnd, 2);
             g_edit = CreateWindowExW(0, L"EDIT", L"",
                 WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,
@@ -42,20 +43,22 @@ static LRESULT CALLBACK qs_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_PAINT: {
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
-            wl_theme_t theme;
-            wl_theme_load_from_registry(&theme);
-            HBRUSH bg = CreateSolidBrush(RGB(theme.surface_r, theme.surface_g, theme.surface_b));
+            WlCustomThemeConfig theme = wl_cached_custom_theme();
+            WlRgb bg_rgb = wl_rgb_from_hex(theme.base_hex);
+            WlRgb acc_rgb = wl_rgb_from_hex(theme.accent_hex);
+            WlRgb fg_rgb = theme.light_mode ? wl_rgb_from_hex(0x141C2Bu) : wl_rgb_from_hex(0xF6F9FFu);
+            HBRUSH bg = CreateSolidBrush(RGB(bg_rgb.r, bg_rgb.g, bg_rgb.b));
             FillRect(hdc, &ps.rcPaint, bg);
             DeleteObject(bg);
 
             int indices[QS_MAX_ITEMS];
             size_t count = qs_filter_indices(&g_qs, indices, QS_MAX_ITEMS);
             SetBkMode(hdc, TRANSPARENT);
-            SetTextColor(hdc, RGB(theme.text_r, theme.text_g, theme.text_b));
+            SetTextColor(hdc, RGB(fg_rgb.r, fg_rgb.g, fg_rgb.b));
             for (size_t i = 0; i < count && i < 8; i++) {
                 RECT row = {16, (LONG)(60 + i * 38), 584, (LONG)(96 + i * 38)};
                 if ((int)i == g_qs.selected_index) {
-                    HBRUSH sel = CreateSolidBrush(RGB(theme.accent_r, theme.accent_g, theme.accent_b));
+                    HBRUSH sel = CreateSolidBrush(RGB(acc_rgb.r, acc_rgb.g, acc_rgb.b));
                     FillRect(hdc, &row, sel);
                     DeleteObject(sel);
                 }
@@ -76,11 +79,13 @@ static LRESULT CALLBACK qs_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 }
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR pCmd, int nCmd) {
-    (void)hPrev; (void)pCmd; (void)nCmd;
-    HANDLE mutex = wl_acquire_single_instance(L"Local\\QuickSearchSingleInstanceMutex");
-    if (!mutex) return 0;
-
+    (void)hPrev; (void)nCmd;
     qs_init(&g_qs);
+    if (pCmd && wcsstr(pCmd, L"--self-test") != NULL) {
+        return g_qs.count > 0 ? 0 : 1;
+    }
+    HANDLE mutex = (HANDLE)wl_acquire_single_instance(L"Local\\QuickSearchSingleInstanceMutex");
+    if (!mutex) return 0;
 
     WNDCLASSEXW wc = {0};
     wc.cbSize = sizeof(wc);

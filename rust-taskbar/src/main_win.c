@@ -3,6 +3,7 @@
 #define UNICODE
 #endif
 #include <windows.h>
+#include <string.h>
 #include "tb_core.h"
 #include "wl_theme.h"
 #include "wl_win_util.h"
@@ -36,9 +37,10 @@ static LRESULT CALLBACK tb_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case WM_PAINT: {
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
-            wl_theme_t theme;
-            wl_theme_load_from_registry(&theme);
-            HBRUSH bg = CreateSolidBrush(RGB(theme.surface_r, theme.surface_g, theme.surface_b));
+            WlCustomThemeConfig theme = wl_cached_custom_theme();
+            WlRgb bg_rgb = wl_rgb_from_hex(theme.base_hex);
+            WlRgb fg_rgb = theme.light_mode ? wl_rgb_from_hex(0x141C2Bu) : wl_rgb_from_hex(0xF6F9FFu);
+            HBRUSH bg = CreateSolidBrush(RGB(bg_rgb.r, bg_rgb.g, bg_rgb.b));
             FillRect(hdc, &ps.rcPaint, bg);
             DeleteObject(bg);
 
@@ -52,7 +54,7 @@ static LRESULT CALLBACK tb_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             RECT r = ps.rcPaint;
             r.left = r.right - 90;
             SetBkMode(hdc, TRANSPARENT);
-            SetTextColor(hdc, RGB(theme.text_r, theme.text_g, theme.text_b));
+            SetTextColor(hdc, RGB(fg_rgb.r, fg_rgb.g, fg_rgb.b));
             DrawTextW(hdc, wclk, -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
             EndPaint(hwnd, &ps);
             return 0;
@@ -66,11 +68,13 @@ static LRESULT CALLBACK tb_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 }
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR pCmd, int nCmd) {
-    (void)hPrev; (void)pCmd; (void)nCmd;
-    HANDLE mutex = wl_acquire_single_instance(L"Local\\RustTaskbarSingleInstanceMutex");
-    if (!mutex) return 0;
-
+    (void)hPrev; (void)nCmd;
     tb_init(&g_tb, 44);
+    if (pCmd && wcsstr(pCmd, L"--self-test") != NULL) {
+        return g_tb.height_px == 44 ? 0 : 1;
+    }
+    HANDLE mutex = (HANDLE)wl_acquire_single_instance(L"Local\\RustTaskbarSingleInstanceMutex");
+    if (!mutex) return 0;
 
     WNDCLASSEXW wc = {0};
     wc.cbSize = sizeof(wc);

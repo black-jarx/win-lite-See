@@ -14,5 +14,15 @@ uint32_t wl_default_acrylic_fallback_abgr(WlThemeMode mode, WlBackdropKind backd
 #ifdef _WIN32
 void wl_get_memory_usage_mb(double *ws, double *priv);
 void wl_apply_acrylic_glass(void *hwnd, WlThemeMode mode, WlBackdropKind backdrop, uint32_t border_colorref);
+#ifdef _WIN32
+void *wl_acquire_single_instance(const wchar_t *name);
+void wl_enable_dark_titlebar(void *hwnd, int enable);
+void wl_apply_rounded_corners(void *hwnd, int corner_pref);
+#endif
+#endif
+#ifdef _WIN32
+void *wl_acquire_single_instance(const wchar_t *name);
+void wl_enable_dark_titlebar(void *hwnd, int enable);
+void wl_apply_rounded_corners(void *hwnd, int corner_pref);
 #endif
 #endif

@@ -3,6 +3,7 @@
 #define UNICODE
 #endif
 #include <windows.h>
+#include <string.h>
 #include "re_core.h"
 #include "wl_theme.h"
 #include "wl_win_util.h"
@@ -34,21 +35,22 @@ static void win_refresh_dir(re_tab_t *tab) {
 static LRESULT CALLBACK re_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
         case WM_CREATE:
-            wl_enable_dark_titlebar(hwnd, TRUE);
+            wl_enable_dark_titlebar(hwnd, 1);
             win_refresh_dir(&g_re.tabs[g_re.active_tab]);
             return 0;
         case WM_PAINT: {
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
-            wl_theme_t theme;
-            wl_theme_load_from_registry(&theme);
-            HBRUSH bg = CreateSolidBrush(RGB(theme.bg_r, theme.bg_g, theme.bg_b));
+            WlCustomThemeConfig theme = wl_cached_custom_theme();
+            WlRgb bg_rgb = wl_rgb_from_hex(theme.base_hex);
+            WlRgb fg_rgb = theme.light_mode ? wl_rgb_from_hex(0x141C2Bu) : wl_rgb_from_hex(0xF6F9FFu);
+            HBRUSH bg = CreateSolidBrush(RGB(bg_rgb.r, bg_rgb.g, bg_rgb.b));
             FillRect(hdc, &ps.rcPaint, bg);
             DeleteObject(bg);
 
             re_tab_t *tab = &g_re.tabs[g_re.active_tab];
             SetBkMode(hdc, TRANSPARENT);
-            SetTextColor(hdc, RGB(theme.text_r, theme.text_g, theme.text_b));
+            SetTextColor(hdc, RGB(fg_rgb.r, fg_rgb.g, fg_rgb.b));
             RECT addr = {12, 8, 800, 32};
             wchar_t wpath[RE_MAX_PATH] = {0};
             MultiByteToWideChar(CP_UTF8, 0, tab->path, -1, wpath, RE_MAX_PATH);
@@ -71,11 +73,13 @@ static LRESULT CALLBACK re_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 }
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, PWSTR pCmd, int nCmd) {
-    (void)hPrev; (void)pCmd; (void)nCmd;
-    HANDLE mutex = wl_acquire_single_instance(L"Local\\RustExplorerSingleInstanceMutex");
-    if (!mutex) return 0;
-
+    (void)hPrev; (void)nCmd;
     re_init(&g_re, "C:\\");
+    if (pCmd && wcsstr(pCmd, L"--self-test") != NULL) {
+        return g_re.tab_count == 1 ? 0 : 1;
+    }
+    HANDLE mutex = (HANDLE)wl_acquire_single_instance(L"Local\\RustExplorerSingleInstanceMutex");
+    if (!mutex) return 0;
 
     WNDCLASSEXW wc = {0};
     wc.cbSize = sizeof(wc);
