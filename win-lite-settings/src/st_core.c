@@ -51,6 +51,8 @@ int st_parse_ini(st_config_t *cfg, const char *ini_text) {
         if (len >= sizeof(line)) len = sizeof(line) - 1;
         memcpy(line, p, len);
         line[len] = '\0';
+        size_t l = strlen(line);
+        if (l > 0 && line[l - 1] == '\r') line[l - 1] = '\0';
         if (strncmp(line, "preset=", 7) == 0) {
             st_apply_preset(cfg, line + 7);
         } else if (strncmp(line, "explorer_replace_shell=", 23) == 0) {

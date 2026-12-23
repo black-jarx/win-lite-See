@@ -82,6 +82,7 @@ static void test_taskbar_settings_installer(void) {
     assert(inst_build_bundle_header(&hdr, 2, payload, sizeof(payload) - 1) == 0);
     assert(inst_verify_bundle_header(&hdr, payload, sizeof(payload) - 1) == 1);
     assert(inst_verify_bundle_header(&hdr, payload, sizeof(payload)) == 0);
+    printf("5. done\n");
 }
 
 int main(void) {
