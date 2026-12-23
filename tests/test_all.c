@@ -11,6 +11,11 @@
 #include "st_core.h"
 #include "inst_core.h"
 
+static qs_state_t g_qs;
+static re_state_t g_re;
+static tb_state_t g_tb;
+static st_config_t g_cfg, g_parsed;
+
 static void test_theme_and_d2d(void) {
     assert(strcmp(wl_preset_str(WL_PRESET_LIQUID_GLASS), "liquid_glass") == 0);
     assert(wl_preset_parse("tokyo_night") == WL_PRESET_TOKYO_NIGHT);
@@ -33,22 +38,19 @@ static void test_guardian_and_menu(void) {
 }
 
 static void test_quicksearch(void) {
-    qs_state_t qs;
-    qs_init(&qs);
-    qs_set_query(&qs, "Note");
+    qs_init(&g_qs);
+    qs_set_query(&g_qs, "Note");
     int idx[QS_MAX_ITEMS];
-    size_t n = qs_filter_indices(&qs, idx, QS_MAX_ITEMS);
+    size_t n = qs_filter_indices(&g_qs, idx, QS_MAX_ITEMS);
     assert(n >= 1);
-    assert(strcmp(qs.items[idx[0]].title, "Notepad") == 0);
-    assert(qs_record_launch(&qs, (size_t)idx[0]) == 0);
-    assert(qs.items[idx[0]].launch_count == 1);
+    assert(strcmp(g_qs.items[idx[0]].title, "Notepad") == 0);
+    assert(qs_record_launch(&g_qs, (size_t)idx[0]) == 0);
+    assert(g_qs.items[idx[0]].launch_count == 1);
 }
 
 static void test_explorer(void) {
-    re_state_t re;
-    re_init(&re, "C:\\Users\\Demo");
-    re_tab_t *tab = &re.tabs[re.active_tab];
-    printf("4a tab=%p active=%d count=%zu\n", (void*)tab, re.active_tab, re.tab_count);
+    re_init(&g_re, "C:\\Users\\Demo");
+    re_tab_t *tab = &g_re.tabs[g_re.active_tab];
     assert(re_add_entry(tab, ".hidden", 0, 10) == 0);
     assert(tab->count == 0);
     assert(re_add_entry(tab, "readme.txt", 0, 2048) == 0);
@@ -60,29 +62,20 @@ static void test_explorer(void) {
 }
 
 static void test_taskbar_settings_installer(void) {
-    tb_state_t tb;
-    tb_init(&tb, 44);
-    printf("5a tb_init\n");
-    assert(tb_upsert_task(&tb, 1001, "Editor", 1, 0) == 0);
-    assert(tb.count == 1);
+    tb_init(&g_tb, 44);
+    assert(tb_upsert_task(&g_tb, 1001, "Editor", 1, 0) == 0);
+    assert(g_tb.count == 1);
     char clk[16];
     tb_format_clock(9, 5, 1, 3, clk, sizeof(clk));
     assert(strcmp(clk, "09:05:03") == 0);
-    printf("5b tb ok\n");
 
-    st_config_t cfg;
-    st_init(&cfg);
-    printf("5c st_init\n");
-    st_apply_preset(&cfg, "tokyo_night");
-    printf("5d st_apply_preset\n");
+    st_init(&g_cfg);
+    st_apply_preset(&g_cfg, "tokyo_night");
     char ini[512];
-    assert(st_serialize_ini(&cfg, ini, sizeof(ini)) == 0);
-    printf("5e st_serialize_ini\n");
-    st_config_t parsed;
-    st_init(&parsed);
-    assert(st_parse_ini(&parsed, ini) == 0);
-    assert(parsed.preset == WL_PRESET_TOKYO_NIGHT);
-    printf("5f st ok\n");
+    assert(st_serialize_ini(&g_cfg, ini, sizeof(ini)) == 0);
+    st_init(&g_parsed);
+    assert(st_parse_ini(&g_parsed, ini) == 0);
+    assert(g_parsed.preset == WL_PRESET_TOKYO_NIGHT);
 
     const uint8_t payload[] = "bundle-data";
     inst_bundle_header_t hdr;
