@@ -1,0 +1,62 @@
+name: Build Win-Lite (Native C, Windows x64)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC Developer Command Prompt (x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure CMake (Win64 Release)
+        run: cmake -S . -B build-x64 -G "Visual Studio 17 2022" -A x64
+
+      - name: Build Win-Lite C binaries (Release, x64)
+        run: cmake --build build-x64 --config Release --parallel
+
+      - name: Run C unit tests
+        run: ctest --test-dir build-x64 -C Release --output-on-failure
+
+      - name: Run self-tests on x64 binaries
+        run: |
+          .\build-x64\Release\quicksearch.exe --self-test
+          .\build-x64\Release\rust-explorer.exe --self-test
+          .\build-x64\Release\rust-taskbar.exe --self-test
+          .\build-x64\Release\win-lite-settings.exe --self-test
+          .\build-x64\Release\WinLite-Setup.exe --verify-bundle
+
+      - name: Stage portable ZIP & SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $stage = Join-Path $PWD "stage\win-lite\bin"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          $bins = @("quicksearch.exe", "rust-explorer.exe", "rust-taskbar.exe", "win-lite-settings.exe", "WinLite-Setup.exe")
+          foreach ($b in $bins) {
+            Copy-Item ".\build-x64\Release\$b" (Join-Path $stage $b) -Force
+          }
+          New-Item -ItemType Directory -Path "dist" -Force | Out-Null
+          $zipPath = Join-Path $PWD "dist\WinLite-C-win64-portable.zip"
+          Compress-Archive -Path ".\stage\win-lite" -DestinationPath $zipPath -Force
+          Push-Location ".\stage\win-lite\bin"
+          Get-FileHash -Algorithm SHA256 $bins | Format-Table -HideTableHeaders Algorithm,Hash,Path | Out-File "$PWD\..\..\dist\SHA256SUMS.txt"
+          Pop-Location
+
+      - name: Upload Windows 64-bit C artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-lite-c-win64-release
+          path: |
+            build-x64/Release/*.exe
+            dist/WinLite-C-win64-portable.zip
+            dist/SHA256SUMS.txt
