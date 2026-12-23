@@ -5,7 +5,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
 if(MSVC)
-    add_compile_options(/W4 /O2)
+    add_compile_options(/W4 /O2 /Zi)
 else()
     add_compile_options(-Wall -Wextra -Werror -O2 -D_GNU_SOURCE)
 endif()
@@ -61,6 +61,9 @@ endif()
 include(CTest)
 enable_testing()
 add_executable(win_lite_c_tests tests/test_all.c)
+if(MSVC)
+    set_target_properties(win_lite_c_tests PROPERTIES LINK_FLAGS "/DEBUG")
+endif()
 target_link_libraries(win_lite_c_tests PRIVATE
     win_lite_core
     quicksearch_core

@@ -85,11 +85,12 @@ static void test_taskbar_settings_installer(void) {
 }
 
 int main(void) {
-    test_theme_and_d2d();
-    test_guardian_and_menu();
-    test_quicksearch();
-    test_explorer();
-    test_taskbar_settings_installer();
+    setvbuf(stdout, NULL, _IONBF, 0);
+    printf("1. theme_and_d2d\n"); test_theme_and_d2d();
+    printf("2. guardian_and_menu\n"); test_guardian_and_menu();
+    printf("3. quicksearch\n"); test_quicksearch();
+    printf("4. explorer\n"); test_explorer();
+    printf("5. taskbar_settings_installer\n"); test_taskbar_settings_installer();
     printf("ALL WIN-LITE C UNIT TESTS PASSED\n");
     return 0;
 }
