@@ -61,21 +61,27 @@ static void test_explorer(void) {
 static void test_taskbar_settings_installer(void) {
     tb_state_t tb;
     tb_init(&tb, 44);
+    printf("5a tb_init\n");
     assert(tb_upsert_task(&tb, 1001, "Editor", 1, 0) == 0);
     assert(tb.count == 1);
     char clk[16];
     tb_format_clock(9, 5, 1, 3, clk, sizeof(clk));
     assert(strcmp(clk, "09:05:03") == 0);
+    printf("5b tb ok\n");
 
     st_config_t cfg;
     st_init(&cfg);
+    printf("5c st_init\n");
     st_apply_preset(&cfg, "tokyo_night");
+    printf("5d st_apply_preset\n");
     char ini[512];
     assert(st_serialize_ini(&cfg, ini, sizeof(ini)) == 0);
+    printf("5e st_serialize_ini\n");
     st_config_t parsed;
     st_init(&parsed);
     assert(st_parse_ini(&parsed, ini) == 0);
     assert(parsed.preset == WL_PRESET_TOKYO_NIGHT);
+    printf("5f st ok\n");
 
     const uint8_t payload[] = "bundle-data";
     inst_bundle_header_t hdr;
