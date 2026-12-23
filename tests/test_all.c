@@ -48,6 +48,7 @@ static void test_explorer(void) {
     re_state_t re;
     re_init(&re, "C:\\Users\\Demo");
     re_tab_t *tab = &re.tabs[re.active_tab];
+    printf("4a tab=%p active=%d count=%zu\n", (void*)tab, re.active_tab, re.tab_count);
     assert(re_add_entry(tab, ".hidden", 0, 10) == 0);
     assert(tab->count == 0);
     assert(re_add_entry(tab, "readme.txt", 0, 2048) == 0);
