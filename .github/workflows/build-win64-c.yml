@@ -64,11 +64,11 @@ jobs:
             Copy-Item (Join-Path $binDir $b) (Join-Path $stage $b) -Force
           }
           New-Item -ItemType Directory -Path "dist" -Force | Out-Null
-          $zipPath = Join-Path $PWD "dist\WinLite-C-win64-portable.zip"
+          $distDir = Join-Path $PWD "dist"
+          $zipPath = Join-Path $distDir "WinLite-C-win64-portable.zip"
+          $sumsPath = Join-Path $distDir "SHA256SUMS.txt"
           Compress-Archive -Path ".\stage\win-lite" -DestinationPath $zipPath -Force
-          Push-Location ".\stage\win-lite\bin"
-          Get-FileHash -Algorithm SHA256 $bins | Format-Table -HideTableHeaders Algorithm,Hash,Path | Out-File "$PWD\..\..\dist\SHA256SUMS.txt"
-          Pop-Location
+          Get-FileHash -Algorithm SHA256 (Join-Path $stage "*") | ForEach-Object { "{0}  {1}" -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf) } | Out-File -Encoding ascii $sumsPath
 
       - name: Upload Windows 64-bit C artifacts
         uses: actions/upload-artifact@v4
